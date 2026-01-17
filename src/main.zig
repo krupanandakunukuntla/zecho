@@ -12,11 +12,9 @@ const Server = struct {
 
     pub fn init(self: *Server) !void {
         self.address = try std.net.Address.parseIp4("127.0.0.1", 8080);
-        std.debug.print("address: {any}\n",  .{self.address});
         self.server = try self.address.listen(.{ .reuse_address = true });
-        std.debug.print("Server: {any}\n",  .{self.server});
 
-        _ = try std.Thread.spawn(.{},Server.run, .{self});
+        _ = try std.Thread.spawn(.{}, Server.run, .{self});
     }
 
     pub fn deinit(self: *Server) void {
@@ -29,11 +27,11 @@ const Server = struct {
             if (self.noOfThreads < self.threadSize) {
                 self.noOfThreads += 1;
                 self.mutex.unlock();
-                _ =  std.Thread.spawn(.{}, Server.clientHandler, .{ self }) catch {
+                _ = std.Thread.spawn(.{}, Server.clientHandler, .{self}) catch {
                     self.mutex.lock();
                     self.noOfThreads -= 1;
                     self.mutex.unlock();
-                continue;
+                    continue;
                 };
             } else {
                 self.mutex.unlock();
@@ -42,8 +40,8 @@ const Server = struct {
         }
     }
 
-    fn clientHandler(self : *Server) void {
-        const client =  self.server.accept() catch return;
+    fn clientHandler(self: *Server) void {
+        const client = self.server.accept() catch return;
         var buffer: [1024]u8 = undefined;
 
         defer {
@@ -55,17 +53,16 @@ const Server = struct {
         defer client.stream.close();
 
         while (true) {
-            const byte_size =  client.stream.read(buffer[0..]) catch break;
+            const byte_size = client.stream.read(buffer[0..]) catch break;
             if (byte_size == 0) break;
             client.stream.writeAll(buffer[0..byte_size]) catch break;
         }
     }
 };
 
-
 test "Test tcp connection" {
     var server = Server{};
-    try  server.init();
+    try server.init();
     defer server.deinit();
     std.Thread.sleep(100 * std.time.ns_per_ms);
     const address = try std.net.Address.parseIp4("127.0.0.1", 8080);
